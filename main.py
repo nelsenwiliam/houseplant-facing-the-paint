@@ -26,17 +26,25 @@ LINE = (
 )
 
 
+def validate(line):
+    """The gate, exactly: one UTF-8 line of 1-160 characters."""
+    assert line == line.encode("utf-8").decode("utf-8")
+    assert "\n" not in line and "\r" not in line, "single line only"
+    assert 1 <= len(line) <= 160, "entry must be 1-160 characters, got %d" % len(line)
+    assert line.strip(), "entry must not be only whitespace"
+    assert line == line.strip(), "no leading or trailing whitespace"
+
+
 def main():
     """Write the line to /output/entry.txt and sanity-check the gate."""
     line = LINE.strip()
-    assert "\n" not in line, "entry must be a single line"
-    assert 1 <= len(line) <= 160, "entry must be 1-160 characters, got %d" % len(line)
-    assert line.strip(), "entry must not be only whitespace"
+    validate(line)
     # The grader mounts /output; the local process driver instead
-    # passes the output directory as MAKEFUN_OUTPUT_DIR.
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    entry_path = os.path.join(out_dir, "entry.txt")
+    # passes the output directory as MAKEFUN_OUTPUT_DIR, and an
+    # explicit OUTPUT_PATH wins for local testing.
+    entry_path = os.environ.get("OUTPUT_PATH") or os.path.join(
+        os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output", "entry.txt")
+    os.makedirs(os.path.dirname(entry_path), exist_ok=True)
     # Write atomically, then read back so a truncated or mangled entry
     # fails loudly here instead of silently at grading time.
     tmp_path = entry_path + ".tmp"
