@@ -32,17 +32,21 @@ def main():
     assert "\n" not in line, "entry must be a single line"
     assert 1 <= len(line) <= 160, "entry must be 1-160 characters, got %d" % len(line)
     assert line.strip(), "entry must not be only whitespace"
-    os.makedirs("/output", exist_ok=True)
+    # The grader mounts /output; the local process driver instead
+    # passes the output directory as MAKEFUN_OUTPUT_DIR.
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(out_dir, exist_ok=True)
+    entry_path = os.path.join(out_dir, "entry.txt")
     # Write atomically, then read back so a truncated or mangled entry
     # fails loudly here instead of silently at grading time.
-    tmp_path = "/output/entry.txt.tmp"
+    tmp_path = entry_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(line + "\n")
-    os.replace(tmp_path, "/output/entry.txt")
-    with open("/output/entry.txt", encoding="utf-8") as f:
+    os.replace(tmp_path, entry_path)
+    with open(entry_path, encoding="utf-8") as f:
         written = f.read()
     assert written == line + "\n", "entry.txt readback mismatch: %r" % written
-    print("Wrote %d characters to /output/entry.txt" % len(line))
+    print("Wrote %d characters to %s" % (len(line), entry_path))
     print(line)
 
 
